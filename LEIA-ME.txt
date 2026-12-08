@@ -1,18 +1,24 @@
-NOVIX — pacote atualizado
+NOVIX — XML PARA DANFE EM PDF
 
-Envie os três arquivos index.html, style.css e app.js para a raiz do repositório GitHub, substituindo os anteriores. Não envie o ZIP como único arquivo.
+Este pacote contém um site novo, com apenas uma função: converter XML de NF-e em DANFE para impressão/salvamento em PDF.
 
-1. GitHub > repositório do site.
-2. Add file > Upload files.
-3. Selecione os três arquivos extraídos.
-4. Confirme em Commit changes.
-5. Aguarde o GitHub Pages atualizar.
+PUBLICAÇÃO:
+1. Extraia este ZIP no celular.
+2. No GitHub, abra o repositório que será usado pelo site.
+3. Apague os arquivos antigos do site ou substitua-os.
+4. Envie index.html, style.css e app.js diretamente para a raiz do repositório (não envie somente o ZIP).
+5. Confirme em Commit changes.
+6. Aguarde o GitHub Pages publicar.
 
-Uso:
-- Selecione XML para DANFE ou XML Carta de Correção.
-- Escolha o XML correspondente.
-- Clique em Gerar PDF.
-- Na tela de impressão do navegador, escolha Salvar como PDF.
+USO:
+1. Abra o site.
+2. Toque em Escolha seu arquivo XML.
+3. Selecione o XML de uma NF-e (modelo 55).
+4. Toque em Gerar DANFE em PDF.
+5. Na tela de impressão do navegador, escolha Salvar como PDF.
 
-Há um link para o Portal Nacional da NF-e no topo e no rodapé.
-O PDF é uma representação visual gerada no navegador, não um documento oficial emitido/validado pela SEFAZ. Confira sempre os dados. A biblioteca do código de barras é carregada por CDN, exigindo internet.
+OBSERVAÇÕES:
+- A geração é feita no navegador. O PDF é montado para impressão no padrão visual DANFE, a partir dos dados existentes no XML.
+- Não é um emissor fiscal nem valida autorização da SEFAZ. Confira os dados e a apresentação antes de utilizar.
+- O código de barras é carregado por CDN; requer internet.
+- Para uma DANFE oficial e plenamente homologada, é necessário validar todos os campos/regras fiscais e testar com diversos XMLs reais.

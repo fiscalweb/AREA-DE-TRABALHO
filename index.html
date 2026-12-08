@@ -1,22 +1,51 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171923"><title>NOVIX | XML para PDF</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>NOVIX — XML para DANFE em PDF</title>
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 </head>
 <body>
-<header class="top"><a class="logo" href="#">N<span>OVIX</span></a><nav><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" target="_blank" rel="noopener">Portal Nacional da NF-e ↗</a></nav></header>
-<main class="wrap">
-<section class="hero"><small>FERRAMENTAS FISCAIS</small><h1>XML para <em>PDF</em></h1><p>Converta sua NF-e em uma DANFE para visualizar, imprimir ou salvar em PDF.</p></section>
-<section class="card">
-<div class="tabs"><button class="tab active" data-mode="danfe">XML para DANFE</button><button class="tab" data-mode="cce">XML Carta de Correção</button></div>
-<div class="drop" id="drop"><div class="up">↑</div><h2>Envie seu arquivo XML</h2><p>Selecione um XML de NF-e ou Carta de Correção</p><input id="file" type="file" accept=".xml,text/xml,application/xml"><label for="file" class="pick">Escolher arquivo XML</label><div id="filename" class="filename">Nenhum arquivo selecionado</div></div>
-<div class="actions"><button id="generate" class="mainbtn" disabled>Gerar PDF</button><button id="clear" class="clearbtn">Limpar</button></div>
-<div id="status" role="status"></div>
-<p class="privacy">O arquivo é processado no próprio navegador e não é enviado para um servidor.</p>
-</section>
-<div class="below"><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" target="_blank" rel="noopener">Acessar o Portal Nacional da NF-e</a><span>© NOVIX</span></div>
-</main><div id="printRoot"></div><script src="app.js"></script>
-</body></html>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="NOVIX início"><span class="brand-icon">N</span><span>NOVIX</span></a>
+  <span class="header-caption">CONVERSOR DE DOCUMENTOS FISCAIS</span>
+</header>
+<main class="main">
+  <section class="intro">
+    <div class="eyebrow"><span></span> SIMPLES • RÁPIDO • DIRETO</div>
+    <h1>Seu XML.<br><span>Sua DANFE em PDF.</span></h1>
+    <p>Transforme o arquivo XML da sua NF-e em uma DANFE organizada no padrão visual da nota fiscal, pronta para salvar ou imprimir.</p>
+  </section>
+
+  <section class="converter">
+    <div class="converter-heading">
+      <div class="heading-icon">↗</div>
+      <div><h2>XML para DANFE</h2><p>Envie o XML da sua Nota Fiscal Eletrônica</p></div>
+    </div>
+    <label class="upload" id="uploadArea" for="xmlFile">
+      <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml">
+      <span class="upload-symbol">↑</span>
+      <strong>Escolha seu arquivo XML</strong>
+      <span class="upload-hint">Toque aqui para procurar no seu dispositivo</span>
+      <span class="file-name" id="fileName">Nenhum arquivo selecionado</span>
+    </label>
+    <button id="generate" class="generate" type="button" disabled><span>Gerar DANFE em PDF</span><b>→</b></button>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="privacy"><span>🔒</span> Seu arquivo é processado no navegador e não é enviado para nossos servidores.</div>
+  </section>
+  <section class="steps">
+    <div><b>01</b><span>Selecione o XML</span></div>
+    <i></i>
+    <div><b>02</b><span>Gere a DANFE</span></div>
+    <i></i>
+    <div><b>03</b><span>Salve em PDF</span></div>
+  </section>
+  <footer><span class="footer-brand">NOVIX</span><span>Conversão de XML para DANFE</span><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" target="_blank" rel="noopener">Portal Nacional da NF-e ↗</a></footer>
+</main>
+<div id="printRoot"></div>
+<script src="app.js"></script>
+</body>
+</html>
