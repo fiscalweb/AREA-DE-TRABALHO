@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NOVIX - conversor de XML de NF-e e carta de correção para PDF.">
+<title>NOVIX — XML para PDF</title>
+<style>
+:root{--navy:#07152d;--blue:#1769d2;--orange:#f28a24;--ink:#17243a;--muted:#66758b;--line:#dce4ef;--bg:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#07152d,#123b70);color:white;padding:26px 18px 34px;text-align:center}
+.brand{font-size:35px;font-weight:900;letter-spacing:2px}.brand span{color:#ff9a32}
+header p{margin:9px 0 0;color:#d6e4f8;font-size:14px}
+main{max-width:850px;margin:-16px auto 40px;padding:0 15px}
+.panel{background:white;border-radius:18px;padding:22px;box-shadow:0 10px 35px #10284a12;margin-bottom:16px}
+h1{font-size:22px;margin:0 0 7px} .sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.tab{border:1px solid var(--line);background:#f8faff;border-radius:12px;padding:13px 10px;font-weight:700;color:#38506f;cursor:pointer}
+.tab.active{background:#eaf2ff;border:2px solid var(--blue);color:#1257ad}
+.drop{border:2px dashed #b7c9e2;border-radius:14px;padding:26px 15px;text-align:center;background:#fbfdff}
+.drop strong{display:block;margin:8px 0}.drop small{color:var(--muted)}
+input[type=file]{display:none}.choose{display:inline-block;background:var(--blue);color:white;padding:12px 18px;border-radius:10px;font-weight:700;margin-top:13px;cursor:pointer}
+.file-name{font-size:13px;color:#31577e;margin-top:12px;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button.primary,button.secondary{border:0;border-radius:10px;padding:13px 17px;font-weight:700;cursor:pointer}
+.primary{background:var(--orange);color:#241300;flex:1}.secondary{background:#edf2f8;color:#30445e}
+button:disabled{opacity:.45;cursor:not-allowed}
+.notice{font-size:12px;color:#6a788b;line-height:1.55;margin-top:15px}
+.status{margin-top:14px;font-size:14px;line-height:1.5}.status.error{color:#b42318}.status.ok{color:#167044}
+footer{text-align:center;color:#8491a3;font-size:12px;padding:8px 15px 30px}
+@media(max-width:520px){.panel{padding:17px}.tab{font-size:12px}.brand{font-size:31px}}
+</style>
+</head>
+<body>
+<header><div class="brand">NOV<span>IX</span></div><p>XML PARA PDF · SIMPLES, RÁPIDO E DIRETO</p></header>
+<main>
+<section class="panel">
+<h1>Conversor XML para PDF</h1>
+<p class="sub">Selecione o tipo de documento, envie o arquivo XML e gere um PDF para visualizar ou salvar.</p>
+<div class="tabs">
+<button class="tab active" id="nfeTab" type="button">Nota fiscal (NF-e)</button>
+<button class="tab" id="cceTab" type="button">Carta de correção (CC-e)</button>
+</div>
+<div class="drop">
+<div style="font-size:34px">📄</div>
+<strong id="dropTitle">Converter NF-e para PDF</strong>
+<small>Arquivo XML · O processamento acontece no seu navegador</small><br>
+<label class="choose" for="xmlFile">Escolher arquivo XML</label>
+<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml">
+<div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
+</div>
+<div class="actions">
+<button class="primary" id="convertBtn" type="button" disabled>Gerar PDF</button>
+<button class="secondary" id="clearBtn" type="button">Limpar</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+<p class="notice"><b>Privacidade:</b> o arquivo é lido localmente pelo navegador e não é enviado a um servidor. O PDF gerado é uma representação auxiliar dos dados do XML. Para uso fiscal, confira os requisitos legais e utilize o DANFE/documento emitido pelo sistema autorizado. A NOVIX não valida a autorização fiscal do documento.</p>
+</section>
+<section class="panel">
+<h1>Como funciona</h1>
+<p class="sub" style="margin-bottom:0">1. Escolha NF-e ou CC-e. 2. Selecione o XML correspondente. 3. Toque em “Gerar PDF”. 4. Salve ou imprima o arquivo.</p>
+</section>
+</main>
+<footer>© <span id="year"></span> NOVIX · Ferramenta gratuita</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const fileInput=document.getElementById('xmlFile'), fileName=document.getElementById('fileName');
+const convertBtn=document.getElementById('convertBtn'), statusBox=document.getElementById('status');
+let mode='nfe', selectedFile=null;
+document.getElementById('year').textContent=new Date().getFullYear();
+function setMode(m){mode=m;document.getElementById('nfeTab').classList.toggle('active',m==='nfe');document.getElementById('cceTab').classList.toggle('active',m==='cce');document.getElementById('dropTitle').textContent=m==='nfe'?'Converter NF-e para PDF':'Converter carta de correção para PDF';clearFile();}
+document.getElementById('nfeTab').onclick=()=>setMode('nfe');
+document.getElementById('cceTab').onclick=()=>setMode('cce');
+function clearFile(){selectedFile=null;fileInput.value='';fileName.textContent='Nenhum arquivo selecionado';convertBtn.disabled=true;statusBox.textContent='';statusBox.className='status';}
+document.getElementById('clearBtn').onclick=clearFile;
+fileInput.addEventListener('change',()=>{selectedFile=fileInput.files[0]||null;fileName.textContent=selectedFile?selectedFile.name:'Nenhum arquivo selecionado';convertBtn.disabled=!selectedFile;statusBox.textContent='';statusBox.className='status';});
+function localName(el){return el?.localName||el?.nodeName?.split(':').pop()||'';}
+function first(root,name){return [...root.getElementsByTagName('*')].find(e=>localName(e)===name)||null;}
+function all(root,name){return [...root.getElementsByTagName('*')].filter(e=>localName(e)===name);}
+function val(root,name){const e=first(root,name);return e?(e.textContent||'').trim():'';}
+function money(v){let n=Number(v||0);return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function dateBR(v){if(!v)return '';let d=new Date(v);return isNaN(d)?v:d.toLocaleDateString('pt-BR');}
+function safe(s){return String(s||'').replace(/[^\x20-\xFF]/g,' ').trim();}
+function addWrapped(doc,text,x,y,width,line=5){let lines=doc.splitTextToSize(safe(text),width);doc.text(lines,x,y);return y+lines.length*line;}
+function pdfHeader(doc,title){doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('NOVIX',14,15);doc.setFontSize(12);doc.text(title,14,24);doc.setDrawColor(40,70,110);doc.line(14,28,196,28);}
+function generateNfe(doc,xml){
+ const inf=first(xml,'infNFe'); if(!inf)throw new Error('Este XML não parece ser uma NF-e válida: elemento infNFe não encontrado.');
+ const ide=first(xml,'ide')||xml, emit=first(xml,'emit')||xml, dest=first(xml,'dest')||xml, total=first(xml,'ICMSTot')||xml;
+ const emitName=val(emit,'xNome'), emitCnpj=val(emit,'CNPJ')||val(emit,'CPF'), destName=val(dest,'xNome'), destDoc=val(dest,'CNPJ')||val(dest,'CPF');
+ const nNF=val(ide,'nNF'), serie=val(ide,'serie'), dh=val(ide,'dhEmi')||val(ide,'dEmi'), chave=(inf.getAttribute('Id')||'').replace(/^NFe/,'');
+ pdfHeader(doc,'DANFE SIMPLIFICADO — REPRESENTAÇÃO AUXILIAR');
+ let y=36;doc.setFontSize(9);doc.setFont('helvetica','bold');doc.text('EMITENTE',14,y);y+=5;doc.setFont('helvetica','normal');
+ y=addWrapped(doc,emitName,14,y,180);y=addWrapped(doc,'CNPJ/CPF: '+emitCnpj,14,y,180);y=addWrapped(doc,'Endereço: '+[val(emit,'xLgr'),val(emit,'nro'),val(emit,'xBairro'),val(emit,'xMun'),val(emit,'UF'),val(emit,'CEP')].filter(Boolean).join(', '),14,y,180);
+ y+=3;doc.setFont('helvetica','bold');doc.text('DADOS DA NOTA FISCAL',14,y);y+=6;doc.setFont('helvetica','normal');
+ const info=[['Número',nNF],['Série',serie],['Emissão',dateBR(dh)],['Chave de acesso',chave],['Natureza da operação',val(ide,'natOp')]];
+ info.forEach(([k,v])=>{y=addWrapped(doc,k+': '+v,14,y,180);});
+ y+=3;doc.setFont('helvetica','bold');doc.text('DESTINATÁRIO',14,y);y+=6;doc.setFont('helvetica','normal');
+ y=addWrapped(doc,destName,14,y,180);y=addWrapped(doc,'CNPJ/CPF: '+destDoc,14,y,180);
+ y=addWrapped(doc,'Endereço: '+[val(dest,'xLgr'),val(dest,'nro'),val(dest,'xBairro'),val(dest,'xMun'),val(dest,'UF'),val(dest,'CEP')].filter(Boolean).join(', '),14,y,180);
+ y+=4;doc.setFont('helvetica','bold');doc.text('ITENS',14,y);y+=5;
+ const items=all(xml,'det');doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text('Descrição',14,y);doc.text('Qtd.',125,y);doc.text('V. unit.',148,y);doc.text('V. total',178,y);y+=4;doc.line(14,y,196,y);y+=5;doc.setFont('helvetica','normal');
+ items.forEach((it,i)=>{const p=first(it,'prod');if(!p)return;let desc=val(p,'xProd');let lines=doc.splitTextToSize(safe(desc),105);if(y+Math.max(lines.length*4,6)>275){doc.addPage();y=18;}doc.text(lines,14,y);doc.text(val(p,'qCom'),125,y);doc.text(money(val(p,'vUnCom')),148,y);doc.text(money(val(p,'vProd')),178,y);y+=Math.max(lines.length*4,6);});
+ y+=5;if(y>270){doc.addPage();y=18;}doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL DA NOTA: '+money(val(total,'vNF')),14,y);
+ y+=10;doc.setFont('helvetica','normal');doc.setFontSize(7);addWrapped(doc,'Documento auxiliar gerado a partir dos dados do XML. Não substitui o DANFE oficial e não comprova autorização de uso da NF-e.',14,y,180,4);
+}
+function generateCce(doc,xml){
+ const evento=first(xml,'infEvento')||xml, det=first(xml,'detEvento')||xml;
+ const tp=val(evento,'tpEvento'), desc=val(det,'descEvento'), texto=val(det,'xCorrecao'), cond=val(det,'xCondUso');
+ if(!texto && !desc)throw new Error('Não encontrei os dados da carta de correção neste XML.');
+ pdfHeader(doc,'CARTA DE CORREÇÃO ELETRÔNICA — CC-e');
+ let y=40;doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('DADOS DO EVENTO',14,y);y+=8;doc.setFont('helvetica','normal');
+ const fields=[['Tipo de evento',tp],['Descrição',desc],['Chave da NF-e',val(evento,'chNFe')],['CNPJ do autor',val(evento,'CNPJ')],['Data do evento',dateBR(val(evento,'dhEvento'))],['Número do protocolo',val(first(xml,'retEvento')||xml,'nProt')]];
+ fields.forEach(([k,v])=>{if(v)y=addWrapped(doc,k+': '+v,14,y,180,6);});
+ y+=7;doc.setFont('helvetica','bold');doc.text('CORREÇÃO',14,y);y+=8;doc.setFont('helvetica','normal');doc.setFontSize(11);
+ y=addWrapped(doc,texto||desc,14,y,180,6);if(cond){y+=9;doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text('CONDIÇÕES DE USO',14,y);y+=6;doc.setFont('helvetica','normal');y=addWrapped(doc,cond,14,y,180,4);}
+ doc.setFontSize(8);doc.text('Representação em PDF dos dados encontrados no XML da CC-e.',14,280);
+}
+convertBtn.addEventListener('click',async()=>{
+ if(!selectedFile)return;
+ statusBox.textContent='Lendo XML e preparando PDF...';statusBox.className='status';
+ try{
+  if(!window.jspdf)throw new Error('Não foi possível carregar o gerador de PDF. Verifique sua conexão e tente novamente.');
+  const text=await selectedFile.text();const xml=new DOMParser().parseFromString(text,'application/xml');
+  if(xml.querySelector('parsererror'))throw new Error('O arquivo XML está malformado ou não pôde ser lido.');
+  const doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  if(mode==='nfe')generateNfe(doc,xml);else generateCce(doc,xml);
+  const base=selectedFile.name.replace(/\.xml$/i,'').replace(/[^\w.-]/g,'_');
+  doc.save(base+(mode==='nfe'?'_representacao.pdf':'_cce.pdf'));
+  statusBox.textContent='PDF gerado. Confira os dados antes de utilizar ou compartilhar.';statusBox.className='status ok';
+ }catch(e){statusBox.textContent=e.message||'Não foi possível converter este arquivo.';statusBox.className='status error';}
+});
+</script>
+</body></html>
