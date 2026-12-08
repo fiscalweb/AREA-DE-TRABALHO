@@ -1,55 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171923">
-  <title>NOVIX — XML para PDF</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171923"><title>NOVIX | XML para PDF</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">N</span><span>NOVIX</span></a>
-    <span class="tagline">Ferramentas fiscais</span>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <p class="eyebrow">CONVERSOR FISCAL</p>
-      <h1>Seu XML em PDF,<br><span>pronto para imprimir.</span></h1>
-      <p class="intro">Transforme arquivos fiscais em documentos organizados no padrão visual de DANFE e Carta de Correção.</p>
-    </section>
-
-    <section class="panel">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-mode="danfe" type="button">XML para DANFE</button>
-        <button class="tab" data-mode="cce" type="button">Carta de Correção</button>
-      </div>
-      <div class="upload-area" id="dropArea">
-        <div class="upload-icon">↑</div>
-        <h2>Selecione seu arquivo XML</h2>
-        <p>Toque para escolher ou arraste o arquivo para cá</p>
-        <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml">
-        <label for="xmlFile" class="choose-button">Escolher arquivo XML</label>
-        <p class="filename" id="fileName">Nenhum arquivo selecionado</p>
-      </div>
-      <div class="actions">
-        <button id="generate" class="primary" type="button" disabled>Gerar PDF</button>
-        <button id="clear" class="secondary" type="button">Limpar</button>
-      </div>
-      <p class="notice">O processamento é feito no seu navegador. O arquivo XML não é enviado para um servidor.</p>
-      <div id="message" class="message" aria-live="polite"></div>
-    </section>
-
-    <section class="features">
-      <div><b>01</b><span>Layout A4 organizado</span></div>
-      <div><b>02</b><span>Dados extraídos do XML</span></div>
-      <div><b>03</b><span>Imprimir ou salvar em PDF</span></div>
-    </section>
-    <footer>© NOVIX · Conversão local no navegador</footer>
-  </main>
-  <div id="printRoot" aria-hidden="true"></div>
-  <script src="app.js"></script>
-</body>
-</html>
+<header class="top"><a class="logo" href="#">N<span>OVIX</span></a><nav><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" target="_blank" rel="noopener">Portal Nacional da NF-e ↗</a></nav></header>
+<main class="wrap">
+<section class="hero"><small>FERRAMENTAS FISCAIS</small><h1>XML para <em>PDF</em></h1><p>Converta sua NF-e em uma DANFE para visualizar, imprimir ou salvar em PDF.</p></section>
+<section class="card">
+<div class="tabs"><button class="tab active" data-mode="danfe">XML para DANFE</button><button class="tab" data-mode="cce">XML Carta de Correção</button></div>
+<div class="drop" id="drop"><div class="up">↑</div><h2>Envie seu arquivo XML</h2><p>Selecione um XML de NF-e ou Carta de Correção</p><input id="file" type="file" accept=".xml,text/xml,application/xml"><label for="file" class="pick">Escolher arquivo XML</label><div id="filename" class="filename">Nenhum arquivo selecionado</div></div>
+<div class="actions"><button id="generate" class="mainbtn" disabled>Gerar PDF</button><button id="clear" class="clearbtn">Limpar</button></div>
+<div id="status" role="status"></div>
+<p class="privacy">O arquivo é processado no próprio navegador e não é enviado para um servidor.</p>
+</section>
+<div class="below"><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" target="_blank" rel="noopener">Acessar o Portal Nacional da NF-e</a><span>© NOVIX</span></div>
+</main><div id="printRoot"></div><script src="app.js"></script>
+</body></html>

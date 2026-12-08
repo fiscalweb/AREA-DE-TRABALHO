@@ -1,0 +1,18 @@
+NOVIX — pacote atualizado
+
+Envie os três arquivos index.html, style.css e app.js para a raiz do repositório GitHub, substituindo os anteriores. Não envie o ZIP como único arquivo.
+
+1. GitHub > repositório do site.
+2. Add file > Upload files.
+3. Selecione os três arquivos extraídos.
+4. Confirme em Commit changes.
+5. Aguarde o GitHub Pages atualizar.
+
+Uso:
+- Selecione XML para DANFE ou XML Carta de Correção.
+- Escolha o XML correspondente.
+- Clique em Gerar PDF.
+- Na tela de impressão do navegador, escolha Salvar como PDF.
+
+Há um link para o Portal Nacional da NF-e no topo e no rodapé.
+O PDF é uma representação visual gerada no navegador, não um documento oficial emitido/validado pela SEFAZ. Confira sempre os dados. A biblioteca do código de barras é carregada por CDN, exigindo internet.

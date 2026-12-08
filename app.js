@@ -1,90 +1,50 @@
-const fileInput=document.getElementById('xmlFile');
-const generateBtn=document.getElementById('generate');
-const message=document.getElementById('message');
-const fileName=document.getElementById('fileName');
-const printRoot=document.getElementById('printRoot');
-let mode='danfe', xmlText='', parsed=null;
-
-document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===btn));
-  mode=btn.dataset.mode;
-  message.textContent=mode==='cce'?'Selecione o XML do evento de Carta de Correção (CC-e).':'Selecione o XML da NF-e para gerar a DANFE.';
-}));
-fileInput.addEventListener('change',async()=>{
-  const f=fileInput.files[0]; if(!f)return;
-  fileName.textContent=f.name; message.textContent='';
-  try{xmlText=await f.text();parsed=parseXml(xmlText);generateBtn.disabled=false;}
-  catch(e){xmlText='';parsed=null;generateBtn.disabled=true;message.textContent='Não foi possível ler esse XML. Verifique se o arquivo é válido.';}
-});
-const drop=document.getElementById('dropArea');
-['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='#e9802d'}));
-['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor=''}));
-drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);fileInput.files=dt.files;fileInput.dispatchEvent(new Event('change'));}});
-document.getElementById('clear').addEventListener('click',()=>{fileInput.value='';xmlText='';parsed=null;generateBtn.disabled=true;fileName.textContent='Nenhum arquivo selecionado';message.textContent='';printRoot.innerHTML='';});
-generateBtn.addEventListener('click',()=>{
-  if(!parsed)return;
-  try{
-    printRoot.innerHTML=mode==='danfe'?buildDanfe(parsed):buildCce(parsed);
-    if(mode==='danfe'&&window.JsBarcode){const key=parsed.key.replace(/\D/g,'');if(key.length===44)JsBarcode('#accessBarcode',key,{format:'CODE128',displayValue:false,margin:0,height:32,width:1.25});}
-    setTimeout(()=>window.print(),250);
-  }catch(e){message.textContent='Não foi possível montar o documento: '+e.message;}
-});
-function parseXml(s){
- const doc=new DOMParser().parseFromString(s,'text/xml');
- if(doc.querySelector('parsererror'))throw Error('XML inválido');
- const all=(tag,root=doc)=>Array.from(root.getElementsByTagNameNS('*',tag));
- const one=(tag,root=doc)=>all(tag,root)[0]||null;
- const val=(tag,root=doc)=>{const n=one(tag,root);return n?(n.textContent||'').trim():''};
- const inf=one('infNFe')||one('infNFeSupl');
- const ide=one('ide'),emit=one('emit'),dest=one('dest'),total=one('ICMSTot'),transp=one('transporta'),vol=one('vol');
- const addr=(node)=>node?['xLgr','nro','xCpl','xBairro','xMun','UF','CEP'].map(t=>val(t,node)).filter(Boolean).join(', '):'';
- const products=all('det').map(d=>{const p=one('prod',d),tax=one('imposto',d),icms=tax?one('ICMS',tax):null;return {code:val('cProd',p),desc:val('xProd',p),ncm:val('NCM',p),cst:val('CST',icms)||val('CSOSN',icms),cfop:val('CFOP',p),unit:val('uCom',p),qty:val('qCom',p),unitPrice:val('vUnCom',p),total:val('vProd',p),bc:val('vBC',tax),icms:val('vICMS',tax),ipi:val('vIPI',tax)};});
- const key=(inf?.getAttribute('Id')||'').replace(/^NFe/,'')||val('chNFe');
- return {doc,all,one,val,ide,emit,dest,total,transp,vol,products,key,addr,protocol:val('nProt'),dhRecbto:val('dhRecbto'),inf};
+(()=>{
+const $=id=>document.getElementById(id), file=$('file'), status=$('status'), root=$('printRoot'), gen=$('generate');
+let mode='danfe',data=null;
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;status.textContent='';}));
+function parse(text){
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.querySelector('parsererror'))throw Error('O arquivo não é um XML válido.');
+ const nodes=(tag,base=doc)=>base?Array.from(base.getElementsByTagNameNS('*',tag)):[], first=(tag,base=doc)=>nodes(tag,base)[0]||null;
+ const val=(tag,base=doc)=>{let n=first(tag,base);return n?(n.textContent||'').trim():''};
+ const inf=first('infNFe'), ide=first('ide'),emit=first('emit'),dest=first('dest'),total=first('ICMSTot'),transp=first('transp'),transport=first('transporta',transp),vol=first('vol',transp);
+ const addr=n=>n?['xLgr','nro','xCpl','xBairro','xMun','UF','CEP'].map(t=>val(t,n)).filter(Boolean).join(', '):'';
+ const products=nodes('det').map(d=>{let p=first('prod',d),im=first('imposto',d),ic=first('ICMS',im),icChild=ic?ic.children[0]:null;return {code:val('cProd',p),desc:val('xProd',p),ncm:val('NCM',p),cst:val('CST',icChild)||val('CSOSN',icChild),cfop:val('CFOP',p),unit:val('uCom',p),qty:val('qCom',p),unitPrice:val('vUnCom',p),total:val('vProd',p),bc:val('vBC',icChild),icms:val('vICMS',icChild),ipi:val('vIPI',im)};});
+ const event=first('infEvento'), eventDet=first('detEvento',event);
+ return {doc,nodes,first,val,inf,ide,emit,dest,total,transp,transport,vol,products,addr,key:(inf?.getAttribute('Id')||'').replace(/^NFe/,'')||val('chNFe'),protocol:val('nProt'),event,eventDet};
 }
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function money(v){if(!v)return '';const n=Number(v);return Number.isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):v;}
-function field(label,value,extra=''){return `<div class="box ${extra}"><div class="label">${esc(label)}</div><div class="value">${esc(value||'')}</div></div>`;}
-function buildDanfe(d){
- const v=d.val, emit=d.emit,dest=d.dest,ide=d.ide,t=d.total,fmtDate=x=>x?x.slice(0,10).split('-').reverse().join('/'):'';
- const emitName=v('xNome',emit), emitAddr=d.addr(d.one('enderEmit',emit));
- const destAddr=d.addr(d.one('enderDest',dest));
- const key=d.key||'';
- const prodRows=d.products.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.desc)}</td><td>${esc(p.ncm)}</td><td>${esc(p.cst)}</td><td>${esc(p.cfop)}</td><td>${esc(p.unit)}</td><td>${esc(p.qty)}</td><td>${money(p.unitPrice)}</td><td>${money(p.total)}</td><td>${money(p.bc)}</td><td>${money(p.icms)}</td><td>${money(p.ipi)}</td></tr>`).join('');
- const nfeNum=v('nNF',ide),serie=v('serie',ide);
+function e(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function m(x){if(x==null||x==='')return '';let n=Number(x);return Number.isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):e(x);}
+function f(label,value,extra=''){return `<div class="box ${extra}"><div class="label">${e(label)}</div><div class="value">${e(value||'')}</div></div>`;}
+function danfe(d){
+ const v=d.val,fmt=x=>x?x.slice(0,10).split('-').reverse().join('/'):'', en=d.emit,de=d.dest,ei=d.ide,tt=d.total;
+ if(!ei||!en||!tt)throw Error('Este XML não parece ser uma NF-e completa (NF-e modelo 55).');
+ if(!d.key||d.key.length!==44)throw Error('Não encontrei a chave de acesso de 44 dígitos no XML.');
+ const emitAddr=d.addr(d.first('enderEmit',en)),destAddr=d.addr(d.first('enderDest',de)),tr=d.transport;
+ const rows=d.products.map(p=>`<tr><td>${e(p.code)}</td><td>${e(p.desc)}</td><td>${e(p.ncm)}</td><td>${e(p.cst)}</td><td>${e(p.cfop)}</td><td>${e(p.unit)}</td><td>${e(p.qty)}</td><td>${m(p.unitPrice)}</td><td>${m(p.total)}</td><td>${m(p.bc)}</td><td>${m(p.icms)}</td><td>${m(p.ipi)}</td></tr>`).join('');
  return `<div class="danfe">
- <div class="receipt"><b>RECEBEMOS DE ${esc(emitName)} AS MERCADORIAS CONSTANTES DA NOTA FISCAL INDICADA AO LADO.</b><div style="display:flex;justify-content:space-between;margin-top:8px"><span>DATA DO RECEBIMENTO: __________________</span><span>IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR: __________________________</span><b>NF-e Nº ${esc(nfeNum)} · SÉRIE ${esc(serie)}</b></div></div>
- <div class="head">
- ${field('Identificação do emitente',emitName+'\\n'+emitAddr+'\\n'+v('fone',d.one('enderEmit',emit))+'\\n'+v('IE',emit),'issuer')}
- <div class="box issuer"><div class="danfe-title">DANFE</div><b>Documento Auxiliar da<br>Nota Fiscal Eletrônica</b><p>0 - ENTRADA<br>1 - SAÍDA</p><b>${v('tpNF',ide)==='1'?'1':'0'}</b><br>Nº ${esc(nfeNum)}<br>SÉRIE ${esc(serie)}<br>FOLHA 1/1</div>
- <div class="box issuer"><div class="label">Chave de acesso</div><div class="key">${esc(key.replace(/(\d{4})(?=\d)/g,'$1 '))}</div><svg id="accessBarcode" class="barcode"></svg><div class="tiny">Consulta de autenticidade no portal nacional da NF-e ou no site da Sefaz autorizadora</div></div>
- </div>
- <div class="row" style="grid-template-columns:1fr 1fr 1fr 1fr">${field('Natureza da operação',v('natOp',ide),'')}${field('Inscrição estadual',v('IE',emit))}${field('CNPJ',v('CNPJ',emit)||v('CPF',emit))}${field('Protocolo de autorização',d.protocol+' '+d.dhRecbto)}</div>
- <div class="label" style="font-weight:bold;margin:4px 0">DESTINATÁRIO / REMETENTE</div>
- <div class="row" style="grid-template-columns:2fr 1fr 1fr">${field('Nome / razão social',v('xNome',dest))}${field('CNPJ / CPF',v('CNPJ',dest)||v('CPF',dest))}${field('Data de emissão',fmtDate(v('dhEmi',ide)||v('dEmi',ide)))}</div>
- <div class="row" style="grid-template-columns:2fr .45fr 1fr 1fr">${field('Endereço',destAddr)}${field('Município',v('xMun',d.one('enderDest',dest)))}${field('CEP',v('CEP',d.one('enderDest',dest)))}${field('UF',v('UF',d.one('enderDest',dest)))}</div>
- <div class="label" style="font-weight:bold;margin:4px 0">CÁLCULO DO IMPOSTO</div>
- <div class="row" style="grid-template-columns:repeat(5,1fr)">${field('Base de cálculo ICMS',money(v('vBC',t)))}${field('Valor do ICMS',money(v('vICMS',t)))}${field('Base ICMS ST',money(v('vBCST',t)))}${field('Valor ICMS ST',money(v('vST',t)))}${field('Valor dos produtos',money(v('vProd',t)))}</div>
- <div class="row" style="grid-template-columns:repeat(6,1fr)">${field('Frete',money(v('vFrete',t)))}${field('Seguro',money(v('vSeg',t)))}${field('Desconto',money(v('vDesc',t)))}${field('Outras despesas',money(v('vOutro',t)))}${field('IPI',money(v('vIPI',t)))}${field('Valor total da nota',money(v('vNF',t)))}</div>
- <div class="label" style="font-weight:bold;margin:4px 0">TRANSPORTADOR / VOLUMES TRANSPORTADOS</div>
- <div class="row" style="grid-template-columns:2fr 1fr 1fr">${field('Nome / razão social',v('xNome',d.transp))}${field('CNPJ / CPF',v('CNPJ',d.transp)||v('CPF',d.transp))}${field('Frete por conta',v('modFrete'))}</div>
- <div class="row" style="grid-template-columns:2fr 1fr 1fr 1fr">${field('Endereço',d.addr(d.one('enderT',d.transp)))}${field('Município',v('xMun',d.one('enderT',d.transp)))}${field('UF',v('UF',d.one('enderT',d.transp)))}${field('Quantidade / espécie',v('qVol',d.vol)+' '+v('esp',d.vol))}</div>
- <div class="label" style="font-weight:bold;margin:4px 0">DADOS DOS PRODUTOS / SERVIÇOS</div>
- <div class="products"><table class="items"><thead><tr><th style="width:8%">Cód.</th><th style="width:29%">Descrição</th><th>NCM</th><th>CST</th><th>CFOP</th><th>Un.</th><th>Qtd.</th><th>V. unit.</th><th>V. total</th><th>BC ICMS</th><th>V. ICMS</th><th>IPI</th></tr></thead><tbody>${prodRows}</tbody></table></div>
- <div class="label" style="font-weight:bold;margin:4px 0">DADOS ADICIONAIS</div>
- <div class="row" style="grid-template-columns:2fr 1fr"><div class="box bottom"><div class="label">Informações complementares</div><div class="tiny">${esc(v('infCpl',d.one('infAdic')))}</div></div><div class="box bottom"><div class="label">Reservado ao fisco</div></div></div>
- <p class="tiny" style="text-align:right">Documento gerado a partir do XML fornecido · NOVIX</p></div>`;
+ <div class="receipt"><b>RECEBEMOS DE ${e(v('xNome',en))} AS MERCADORIAS CONSTANTES DA NOTA FISCAL INDICADA AO LADO.</b><div style="display:flex;justify-content:space-between;margin-top:8px"><span>DATA DO RECEBIMENTO: __________________</span><span>IDENTIFICAÇÃO E ASSINATURA: __________________________</span><b>NF-e Nº ${e(v('nNF',ei))} · SÉRIE ${e(v('serie',ei))}</b></div></div>
+ <div class="head">${f('Identificação do emitente',v('xNome',en)+'\\n'+emitAddr+'\\n'+v('fone',d.first('enderEmit',en))+'\\nIE: '+v('IE',en),'issuer')}
+ <div class="box issuer"><div class="danfe-title">DANFE</div><b>Documento Auxiliar da<br>Nota Fiscal Eletrônica</b><p>0 - ENTRADA<br>1 - SAÍDA</p><b>${e(v('tpNF',ei)==='1'?'1':'0')}</b><br>Nº ${e(v('nNF',ei))}<br>SÉRIE ${e(v('serie',ei))}<br>FOLHA 1/1</div>
+ <div class="box issuer"><div class="label">Chave de acesso</div><div class="key">${e(d.key.replace(/(\d{4})(?=\d)/g,'$1 '))}</div><svg id="barcode" class="barcode"></svg><div class="tiny">Consulte a autenticidade no Portal Nacional da NF-e ou na SEFAZ autorizadora.</div></div></div>
+ <div class="row" style="grid-template-columns:1fr 1fr 1fr 1fr">${f('Natureza da operação',v('natOp',ei))}${f('Inscrição estadual',v('IE',en))}${f('CNPJ / CPF',v('CNPJ',en)||v('CPF',en))}${f('Protocolo de autorização',d.protocol)}</div>
+ <b>DESTINATÁRIO / REMETENTE</b><div class="row" style="grid-template-columns:2fr 1fr 1fr">${f('Nome / razão social',v('xNome',de))}${f('CNPJ / CPF',v('CNPJ',de)||v('CPF',de))}${f('Data de emissão',fmt(v('dhEmi',ei)||v('dEmi',ei)))}</div>
+ <div class="row" style="grid-template-columns:2fr 1fr 1fr 1fr">${f('Endereço',destAddr)}${f('Inscrição estadual',v('IE',de))}${f('Município / UF',v('xMun',d.first('enderDest',de))+' / '+v('UF',d.first('enderDest',de)))}${f('CEP',v('CEP',d.first('enderDest',de)))}</div>
+ <b>CÁLCULO DO IMPOSTO</b><div class="row" style="grid-template-columns:repeat(5,1fr)">${f('Base ICMS',m(v('vBC',tt)))}${f('Valor ICMS',m(v('vICMS',tt)))}${f('Base ICMS ST',m(v('vBCST',tt)))}${f('Valor ICMS ST',m(v('vST',tt)))}${f('Total produtos',m(v('vProd',tt)))}</div>
+ <div class="row" style="grid-template-columns:repeat(6,1fr)">${f('Frete',m(v('vFrete',tt)))}${f('Seguro',m(v('vSeg',tt)))}${f('Desconto',m(v('vDesc',tt)))}${f('Outras despesas',m(v('vOutro',tt)))}${f('IPI',m(v('vIPI',tt)))}${f('Total da nota',m(v('vNF',tt)))}</div>
+ <b>TRANSPORTADOR / VOLUMES TRANSPORTADOS</b><div class="row" style="grid-template-columns:2fr 1fr 1fr">${f('Nome / razão social',v('xNome',tr))}${f('CNPJ / CPF',v('CNPJ',tr)||v('CPF',tr))}${f('Modalidade do frete',v('modFrete',d.transp))}</div>
+ <div class="row" style="grid-template-columns:2fr 1fr 1fr 1fr">${f('Endereço',d.addr(d.first('enderT',tr)))}${f('Município',v('xMun',d.first('enderT',tr)))}${f('UF',v('UF',d.first('enderT',tr)))}${f('Volumes',v('qVol',d.vol)+' '+v('esp',d.vol))}</div>
+ <b>DADOS DOS PRODUTOS / SERVIÇOS</b><div class="products"><table class="items"><thead><tr><th>Cód.</th><th>Descrição</th><th>NCM</th><th>CST</th><th>CFOP</th><th>Un.</th><th>Qtd.</th><th>V. unit.</th><th>V. total</th><th>BC ICMS</th><th>V. ICMS</th><th>IPI</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <b>DADOS ADICIONAIS</b><div class="row" style="grid-template-columns:2fr 1fr"><div class="box bottom"><div class="label">Informações complementares</div><div class="tiny">${e(v('infCpl',d.first('infAdic')))}</div></div><div class="box bottom"><div class="label">Reservado ao fisco</div></div></div><p class="tiny" style="text-align:right">Gerado pelo NOVIX a partir do XML fornecido.</p></div>`;
 }
-function buildCce(d){
- const v=d.val, inf=d.one('infEvento')||d.one('evento')||d.doc.documentElement;
- const det=v('detEvento',inf)||v('xCorrecao',inf)||v('descEvento',inf);
- const key=v('chNFe',inf)||d.key;
- const seq=v('nSeqEvento',inf), date=v('dhEvento',inf);
- const issuer=v('CNPJ',inf)||v('CPF',inf);
- return `<div class="cce-page"><h1>CARTA DE CORREÇÃO ELETRÔNICA</h1><p style="text-align:center">CC-e · Documento auxiliar para conferência</p>
- <div class="ccebox"><b>Chave de acesso da NF-e</b><p>${esc(key)}</p><b>Sequência do evento:</b> ${esc(seq)}　 <b>Data do evento:</b> ${esc(date)}</div>
- <div class="ccebox"><b>Emitente (CNPJ/CPF)</b><p>${esc(issuer)}</p></div>
- <div class="ccebox" style="min-height:100mm"><b>Texto da correção</b><p>${esc(det)}</p></div>
- <div class="ccebox"><b>Condições de uso</b><p>A Carta de Correção é disciplinada pela legislação tributária aplicável. Confira a validade e a vinculação do evento ao documento fiscal original no ambiente oficial da NF-e.</p></div>
- <p style="margin-top:25mm;text-align:center">Gerado a partir do XML fornecido · NOVIX</p></div>`;
+function cce(d){
+ const v=d.val,ev=d.event||d.first('infEvento'),det=d.eventDet||d.first('detEvento',ev);
+ if(!ev)throw Error('Não encontrei o evento de Carta de Correção (CC-e). Envie o XML do evento, não o XML da NF-e.');
+ const correction=v('xCorrecao',det)||v('descEvento',det)||'Texto da correção não localizado no XML.';
+ return `<div class="cce-page"><h1>CARTA DE CORREÇÃO ELETRÔNICA</h1><p style="text-align:center">Representação do evento informado no XML</p><div class="ccebox"><b>Chave de acesso da NF-e</b><p>${e(v('chNFe',ev)||d.key)}</p><b>Sequência do evento:</b> ${e(v('nSeqEvento',ev))}<br><b>Data do evento:</b> ${e(v('dhEvento',ev))}</div><div class="ccebox"><b>Emitente (CNPJ/CPF)</b><p>${e(v('CNPJ',ev)||v('CPF',ev))}</p></div><div class="ccebox" style="min-height:100mm"><b>Texto da correção</b><p>${e(correction)}</p></div><div class="ccebox"><b>Condições de uso</b><p>A Carta de Correção é disciplinada pela legislação tributária aplicável. Confira a autorização e a vinculação do evento ao documento fiscal original nos sistemas oficiais.</p></div><p style="margin-top:20mm;text-align:center">Gerado pelo NOVIX a partir do XML fornecido.</p></div>`;
 }
+file.addEventListener('change',async()=>{let f=file.files[0];if(!f)return;$('filename').textContent=f.name;try{data=parse(await f.text());gen.disabled=false;status.textContent='Arquivo carregado. Toque em Gerar PDF.';}catch(err){data=null;gen.disabled=true;status.textContent=err.message;}});
+const drop=$('drop');['dragover','dragenter'].forEach(x=>drop.addEventListener(x,ev=>{ev.preventDefault();drop.style.borderColor='#e9802d'}));['drop','dragleave'].forEach(x=>drop.addEventListener(x,ev=>{ev.preventDefault();drop.style.borderColor=''}));drop.addEventListener('drop',ev=>{let f=ev.dataTransfer.files[0];if(f){let dt=new DataTransfer();dt.items.add(f);file.files=dt.files;file.dispatchEvent(new Event('change'));}});
+$('clear').addEventListener('click',()=>{file.value='';data=null;gen.disabled=true;$('filename').textContent='Nenhum arquivo selecionado';status.textContent='';root.innerHTML='';});
+gen.addEventListener('click',()=>{if(!data)return;try{root.innerHTML=mode==='danfe'?danfe(data):cce(data);if(mode==='danfe'&&window.JsBarcode){try{JsBarcode('#barcode',data.key,{format:'CODE128',displayValue:false,margin:0,height:28,width:1});}catch(barErr){console.warn('Código de barras não gerado',barErr);}}status.textContent='Abrindo impressão. Escolha “Salvar como PDF” para salvar o documento.';setTimeout(()=>window.print(),350);}catch(err){status.textContent=err.message;}});
+})();
